@@ -77,13 +77,13 @@ export function renderSinglePost (slug) {
   const posts = getPosts()
   const post = posts.find(p => p.meta.slug === slug)
   elements.main.innerHTML = post ? singlePostTemplate(post) : notFoundTemplate()
-  // mentions from discover - the exact embed script other blogs use,
+  // mentions from blogroll - the exact embed script other blogs use,
   // loaded in index.html with data-manual since posts render client-side
   // here and an innerHTML-injected script tag would never execute.
   // posts only - pages like about render through here too, and a
   // "mentioned by" under the about page is just weird
   const article = elements.main.querySelector('article.post')
-  if (article && !post.meta.page) window.discoverMentions?.(article)
+  if (article && !post.meta.page) window.blogrollMentions?.(article)
 }
 
 const escAttr = str => String(str).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')
