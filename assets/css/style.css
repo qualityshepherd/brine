@@ -405,6 +405,8 @@ ul, ol { margin-bottom: var(--space-6); padding-left: 0; list-style-position: in
   height: 2.25rem;
   border-radius: 50%;
 }
+/* see-through logos still get a circle */
+.blogroll-roll-image { background: var(--color-surface-1); }
 /* the name runs a line out to the time, like the archive */
 .blogroll-roll-blog {
   grid-column: 2;
