@@ -405,7 +405,22 @@ ul, ol { margin-bottom: var(--space-6); padding-left: 0; list-style-position: in
   height: 2.25rem;
   border-radius: 50%;
 }
-.blogroll-roll-blog { grid-column: 2; color: var(--color-text-primary); }
+/* the name runs a line out to the time, like the archive */
+.blogroll-roll-blog {
+  grid-column: 2;
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  min-width: 0;
+  color: var(--color-text-primary);
+}
+.blogroll-roll-blog::after {
+  content: '';
+  flex: 1;
+  min-width: var(--space-5);
+  border-bottom: 1px solid var(--color-border);
+  transform: translateY(-0.35em);
+}
 .blogroll-roll time {
   grid-column: 3;
   grid-row: 1;
