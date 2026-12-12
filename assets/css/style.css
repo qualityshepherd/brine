@@ -72,7 +72,7 @@
 .hidden { display: none !important; }
 .muted { color: var(--color-text-muted); }
 
-html { font-size: 17px; }
+html { font-size: 17.42px; }
 
 html,
 body {
