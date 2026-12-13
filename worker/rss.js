@@ -58,7 +58,16 @@ const podChannelOpen = (cfg, selfUrl) => `<?xml version="1.0" encoding="UTF-8"?>
 
 const channelClose = () => '\n</channel>\n</rss>'
 
-const postItem = (post, baseUrl, siteImage = '') => {
+// readers download the whole file every poll: the newest posts are enough
+const FEED_ITEMS = 20
+
+// feed only, never the site: a thank you, and a way to write back
+const feedNote = (post, email) => {
+  const link = email ? ` <a href="mailto:${email}?subject=${encodeURIComponent(`Re: ${post.title || ''}`)}">Email me</a>` : ''
+  return `<hr><p>RSS is the best and so are you!${link}</p>`
+}
+
+const postItem = (post, baseUrl, siteImage = '', email = '') => {
   const url = `${baseUrl}/posts/${post.slug}`
   const safeHtml = (post.html || '')
     .replace(/<break>/gi, '')
@@ -73,7 +82,7 @@ const postItem = (post, baseUrl, siteImage = '') => {
     <guid isPermaLink="true">${url}</guid>
     <pubDate>${rfc822(post.date)}</pubDate>
     <description>${escXml(summary)}</description>
-    <content:encoded><![CDATA[${safeHtml}]]></content:encoded>${imgUrl ? `\n    <media:content url="${escXml(imgUrl)}" medium="image"/>` : ''}${(post.tags || []).map(t => `\n    <category>${escXml(t)}</category>`).join('')}
+    <content:encoded><![CDATA[${safeHtml}${feedNote(post, email)}]]></content:encoded>${imgUrl ?`\n    <media:content url="${escXml(imgUrl)}" medium="image"/>` : ''}${(post.tags || []).map(t => `\n    <category>${escXml(t)}</category>`).join('')}
   </item>`
 }
 
@@ -109,28 +118,28 @@ const buildCfg = (env, settings) => ({
   image: settings.podcastImage || env.PODCAST_IMAGE || '',
   siteImage: settings.siteImage || '',
   podcastCategory: settings.podcastCategory || env.PODCAST_CATEGORY || '',
-  podcastEmail: settings.podcastEmail || env.PODCAST_EMAIL || ''
+  podcastEmail: settings.podcastEmail || env.PODCAST_EMAIL || '',
+  // where feed readers write back; the podcast's address unless told otherwise
+  contactEmail: env.CONTACT_EMAIL || settings.podcastEmail || env.PODCAST_EMAIL || ''
 })
+
+// a feed's xml from its posts, newest first
+export const feedXml = (path, allPosts, cfg) => {
+  const base = `https://${cfg.domain}`
+  const selfUrl = `${base}${path}`
+  if (path === '/rss/pod') {
+    return podChannelOpen(cfg, selfUrl) + allPosts.filter(p => p.audioUrl).map(p => podItem(p, base)).join('') + channelClose()
+  }
+  const posts = (path === '/rss/blog' ? allPosts.filter(p => !p.audioUrl) : allPosts).slice(0, FEED_ITEMS)
+  return channelOpen(cfg, selfUrl) + posts.map(p => postItem(p, base, cfg.siteImage, cfg.contactEmail)).join('') + channelClose()
+}
 
 export const handleRss = async (req, env) => {
   const path = new URL(req.url).pathname
   if (path !== '/rss/blog' && path !== '/rss/pod' && path !== '/rss/all') return null
 
   const [settings, allPosts] = await Promise.all([getSettings(env.DB), getRssPosts(env.DB)])
-  const cfg = buildCfg(env, settings)
-  const base = `https://${cfg.domain}`
-  const selfUrl = `${base}${path}`
-
-  let xml
-  if (path === '/rss/blog') {
-    xml = channelOpen(cfg, selfUrl) + allPosts.filter(p => !p.audioUrl).map(p => postItem(p, base, cfg.siteImage)).join('') + channelClose()
-  } else if (path === '/rss/pod') {
-    xml = podChannelOpen(cfg, selfUrl) + allPosts.filter(p => p.audioUrl).map(p => podItem(p, base)).join('') + channelClose()
-  } else {
-    xml = channelOpen(cfg, selfUrl) + allPosts.map(p => postItem(p, base, cfg.siteImage)).join('') + channelClose()
-  }
-
-  return new Response(xml, {
+  return new Response(feedXml(path, allPosts, buildCfg(env, settings)), {
     headers: { 'Content-Type': 'application/rss+xml; charset=utf-8', 'Cache-Control': 'public, max-age=300' }
   })
 }

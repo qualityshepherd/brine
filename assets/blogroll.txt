@@ -27,3 +27,4 @@ https://mattstein.com/thoughts/rss.xml
 https://nazhamid.com/feed.xml
 https://chriscoyier.net
 https://andysylvester.com
+https://smallsustainablenotes.bearblog.dev

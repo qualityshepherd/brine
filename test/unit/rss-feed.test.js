@@ -1,0 +1,42 @@
+import { unit as test } from '../testpup.js'
+import { feedXml } from '../../worker/rss.js'
+
+const cfg = { title: 'brine.dev', description: 'd', domain: 'brine.dev', contactEmail: 'ping@brine.dev' }
+const posts = n => Array.from({ length: n }, (_, i) => ({
+  slug: `p${i}`,
+  title: `Post & ${i}`,
+  html: `<p>words ${i}</p>`,
+  date: new Date(Date.UTC(2026, 11, 1) - i * 86400000).toISOString()
+}))
+const items = xml => xml.match(/<item>/g)?.length || 0
+
+// readers poll the whole file every time: the blog feeds carry the latest 20
+test('rss feed: blog and all carry the newest 20 posts', t => {
+  t.is(items(feedXml('/rss/blog', posts(30), cfg)), 20)
+  t.is(items(feedXml('/rss/all', posts(30), cfg)), 20)
+  t.match(feedXml('/rss/blog', posts(30), cfg), /\/posts\/p0</)
+})
+
+// podcast apps use the feed as the archive: every episode stays
+test('rss feed: the podcast keeps every episode', t => {
+  const eps = posts(30).map(p => ({ ...p, audioUrl: `/audio/${p.slug}.mp3` }))
+  t.is(items(feedXml('/rss/pod', eps, cfg)), 30)
+})
+
+// in the feed only: a note, and an email link with the post in the subject
+test('rss feed: each post ends with a note and an email me link', t => {
+  const xml = feedXml('/rss/blog', posts(1), cfg)
+  t.match(xml, /RSS is the best and so are you!/)
+  t.match(xml, /<a href="mailto:ping@brine\.dev\?subject=Re%3A%20Post%20%26%200">Email me<\/a>/)
+})
+
+test('rss feed: no contact email, the note stays and the link goes', t => {
+  const xml = feedXml('/rss/blog', posts(1), { ...cfg, contactEmail: '' })
+  t.match(xml, /RSS is the best and so are you!/)
+  t.falsy(xml.includes('mailto:'))
+})
+
+test('rss feed: podcast episodes get no note', t => {
+  const eps = posts(1).map(p => ({ ...p, audioUrl: '/audio/x.mp3' }))
+  t.falsy(feedXml('/rss/pod', eps, cfg).includes('RSS is the best'))
+})
