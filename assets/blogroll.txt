@@ -1,10 +1,10 @@
-https://manuelmoreale.com
+https://manuelmoreale.com/feed/rss
 https://alvinashcraft.com
 https://www.zylstra.org
 https://silencesandsounds.blogspot.com
 https://nikhil.bearblog.dev
 https://finest.day
-https://shellsharks.com
+https://shellsharks.com/feeds/feed.xml
 https://ethanmarcotte.com
 https://adactio.com
 https://dynomight.net
@@ -22,3 +22,8 @@ https://blog.jim-nielsen.com
 https://marisabel.nl/feeds/blog.php
 https://aethermug.com
 https://kami.bearblog.dev
+https://www.coryd.dev/feeds/posts.xml
+https://mattstein.com/thoughts/rss.xml
+https://nazhamid.com/feed.xml
+https://chriscoyier.net
+https://andysylvester.com
