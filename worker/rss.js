@@ -130,13 +130,14 @@ export const feedXml = (path, allPosts, cfg) => {
   if (path === '/rss/pod') {
     return podChannelOpen(cfg, selfUrl) + allPosts.filter(p => p.audioUrl).map(p => podItem(p, base)).join('') + channelClose()
   }
-  const posts = (path === '/rss/blog' ? allPosts.filter(p => !p.audioUrl) : allPosts).slice(0, FEED_ITEMS)
+  // everything: unlisted, every post ever
+  const posts = path === '/rss/everything' ? allPosts : (path === '/rss/blog' ? allPosts.filter(p => !p.audioUrl) : allPosts).slice(0, FEED_ITEMS)
   return channelOpen(cfg, selfUrl) + posts.map(p => postItem(p, base, cfg.siteImage, cfg.contactEmail)).join('') + channelClose()
 }
 
 export const handleRss = async (req, env) => {
   const path = new URL(req.url).pathname
-  if (path !== '/rss/blog' && path !== '/rss/pod' && path !== '/rss/all') return null
+  if (!['/rss/blog', '/rss/pod', '/rss/all', '/rss/everything'].includes(path)) return null
 
   const [settings, allPosts] = await Promise.all([getSettings(env.DB), getRssPosts(env.DB)])
   return new Response(feedXml(path, allPosts, buildCfg(env, settings)), {

@@ -23,6 +23,12 @@ test('rss feed: the podcast keeps every episode', t => {
   t.is(items(feedXml('/rss/pod', eps, cfg)), 30)
 })
 
+// unlisted: the whole blog and podcast, for a reader or a backup
+test('rss feed: everything carries every post', t => {
+  const eps = posts(30).map((p, i) => i % 2 ? { ...p, audioUrl: `/audio/${p.slug}.mp3` } : p)
+  t.is(items(feedXml('/rss/everything', eps, cfg)), 30)
+})
+
 // in the feed only: a note, and an email link with the post in the subject
 test('rss feed: each post ends with a note and an email me link', t => {
   const xml = feedXml('/rss/blog', posts(1), cfg)

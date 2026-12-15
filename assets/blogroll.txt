@@ -28,3 +28,7 @@ https://nazhamid.com/feed.xml
 https://chriscoyier.net
 https://andysylvester.com
 https://smallsustainablenotes.bearblog.dev
+https://blog.avas.space/feed/
+https://lea.verou.me
+https://costcowineblog.com
+https://brainbaking.com/index.xml
