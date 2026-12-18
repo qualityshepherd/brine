@@ -82,7 +82,7 @@ const postItem = (post, baseUrl, siteImage = '', email = '') => {
     <guid isPermaLink="true">${url}</guid>
     <pubDate>${rfc822(post.date)}</pubDate>
     <description>${escXml(summary)}</description>
-    <content:encoded><![CDATA[${safeHtml}${feedNote(post, email)}]]></content:encoded>${imgUrl ?`\n    <media:content url="${escXml(imgUrl)}" medium="image"/>` : ''}${(post.tags || []).map(t => `\n    <category>${escXml(t)}</category>`).join('')}
+    <content:encoded><![CDATA[${safeHtml}${feedNote(post, email)}]]></content:encoded>${imgUrl ?`\n    <media:content url="${escXml(imgUrl)}" medium="image"/>` : ''}${(post.tags || []).map(tag => `\n    <category>${escXml(tag)}</category>`).join('')}
   </item>`
 }
 
@@ -128,11 +128,11 @@ export const feedXml = (path, allPosts, cfg) => {
   const base = `https://${cfg.domain}`
   const selfUrl = `${base}${path}`
   if (path === '/rss/pod') {
-    return podChannelOpen(cfg, selfUrl) + allPosts.filter(p => p.audioUrl).map(p => podItem(p, base)).join('') + channelClose()
+    return podChannelOpen(cfg, selfUrl) + allPosts.filter(post => post.audioUrl).map(post => podItem(post, base)).join('') + channelClose()
   }
   // everything: unlisted, every post ever
-  const posts = path === '/rss/everything' ? allPosts : (path === '/rss/blog' ? allPosts.filter(p => !p.audioUrl) : allPosts).slice(0, FEED_ITEMS)
-  return channelOpen(cfg, selfUrl) + posts.map(p => postItem(p, base, cfg.siteImage, cfg.contactEmail)).join('') + channelClose()
+  const posts = path === '/rss/everything' ? allPosts : (path === '/rss/blog' ? allPosts.filter(post => !post.audioUrl) : allPosts).slice(0, FEED_ITEMS)
+  return channelOpen(cfg, selfUrl) + posts.map(post => postItem(post, base, cfg.siteImage, cfg.contactEmail)).join('') + channelClose()
 }
 
 export const handleRss = async (req, env) => {
