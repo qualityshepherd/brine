@@ -19,8 +19,8 @@ test('pageMarkdown: a published page is served as its markdown', async t => {
   t.is(await res.text(), page.markdown)
 })
 
-test('pageMarkdown: drafts, posts and missing pages are not found', t => {
-  t.is(pageMarkdown({ ...page, status: 'draft' }).status, 404)
-  t.is(pageMarkdown({ ...page, type: 'post' }).status, 404)
-  t.is(pageMarkdown(null).status, 404)
+test('pageMarkdown: drafts, posts and missing pages are left to the static files', t => {
+  t.is(pageMarkdown({ ...page, status: 'draft' }), null)
+  t.is(pageMarkdown({ ...page, type: 'post' }), null)
+  t.is(pageMarkdown(null), null)
 })

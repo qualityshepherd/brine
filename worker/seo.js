@@ -123,11 +123,12 @@ export const handlePageRoute = async (req, env) => {
 }
 
 // a page's markdown as plain text, e.g. /blogroll.md: what a reader that runs
-// no javascript (blogroll's fetcher) can read
+// no javascript (blogroll's fetcher) can read. not a page? null: a static
+// .md file of the same name still gets served
 export const markdownSlug = path => path.match(/^\/([a-z0-9-]+)\.md$/)?.[1] || null
 
 export const pageMarkdown = post => {
-  if (!post || post.status !== 'published' || post.type !== 'page') return new Response('Not found', { status: 404 })
+  if (!post || post.status !== 'published' || post.type !== 'page') return null
   return new Response(post.markdown, {
     headers: { 'Content-Type': 'text/markdown;charset=UTF-8', 'Cache-Control': 'public, max-age=300' }
   })

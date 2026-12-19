@@ -122,7 +122,8 @@ async function handleRequest (req, env, ctx) {
   }
 
   const pageSlug = markdownSlug(path)
-  if (pageSlug) return pageMarkdown(await getPostBySlug(env.DB, pageSlug))
+  const markdown = pageSlug && pageMarkdown(await getPostBySlug(env.DB, pageSlug))
+  if (markdown) return markdown
 
   // Page routes (type:page posts at root level, e.g. /about)
   const segments = path.split('/').filter(Boolean)
