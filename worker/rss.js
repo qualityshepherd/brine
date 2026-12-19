@@ -25,6 +25,19 @@ const rfc822 = (dateStr) => {
   return `${DAYS[d.getUTCDay()]}, ${dd} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()} ${hh}:${mm}:${ss} GMT`
 }
 
+// the blog's picture, beside its name in readers (and blogroll)
+const channelImage = cfg => {
+  const base = `https://${cfg.domain}`
+  return cfg.siteImage
+    ? `
+  <image>
+    <url>${escXml(resolveUrl(cfg.siteImage, base))}</url>
+    <title>${escXml(cfg.title)}</title>
+    <link>${escXml(base)}</link>
+  </image>`
+    : ''
+}
+
 const channelOpen = (cfg, selfUrl) => `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:media="http://search.yahoo.com/mrss/">
 <channel>
@@ -33,7 +46,7 @@ const channelOpen = (cfg, selfUrl) => `<?xml version="1.0" encoding="UTF-8"?>
   <description>${escXml(cfg.description)}</description>
   <language>${escXml(cfg.language || 'en-us')}</language>
   <lastBuildDate>${rfc822()}</lastBuildDate>
-  <atom:link href="${escXml(selfUrl)}" rel="self" type="application/rss+xml"/>`
+  <atom:link href="${escXml(selfUrl)}" rel="self" type="application/rss+xml"/>${channelImage(cfg)}`
 
 const podChannelOpen = (cfg, selfUrl) => `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd" xmlns:podcast="https://podcastindex.org/namespace/1.0">
@@ -82,7 +95,7 @@ const postItem = (post, baseUrl, siteImage = '', email = '') => {
     <guid isPermaLink="true">${url}</guid>
     <pubDate>${rfc822(post.date)}</pubDate>
     <description>${escXml(summary)}</description>
-    <content:encoded><![CDATA[${safeHtml}${feedNote(post, email)}]]></content:encoded>${imgUrl ?`\n    <media:content url="${escXml(imgUrl)}" medium="image"/>` : ''}${(post.tags || []).map(tag => `\n    <category>${escXml(tag)}</category>`).join('')}
+    <content:encoded><![CDATA[${safeHtml}${feedNote(post, email)}]]></content:encoded>${imgUrl ? `\n    <media:content url="${escXml(imgUrl)}" medium="image"/>` : ''}${(post.tags || []).map(tag => `\n    <category>${escXml(tag)}</category>`).join('')}
   </item>`
 }
 

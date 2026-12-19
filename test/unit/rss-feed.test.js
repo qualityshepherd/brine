@@ -46,3 +46,13 @@ test('rss feed: podcast episodes get no note', t => {
   const eps = posts(1).map(p => ({ ...p, audioUrl: '/audio/x.mp3' }))
   t.falsy(feedXml('/rss/pod', eps, cfg).includes('RSS is the best'))
 })
+
+// the feed's picture: what readers (and blogroll) show beside the blog
+test('rss feed: the site image is the channel image', t => {
+  const xml = feedXml('/rss/blog', posts(1), { ...cfg, siteImage: '/images/me.jpg' })
+  t.match(xml, /<channel>[\s\S]*<image>\s*<url>https:\/\/brine\.dev\/images\/me\.jpg<\/url>\s*<title>brine\.dev<\/title>\s*<link>https:\/\/brine\.dev<\/link>\s*<\/image>[\s\S]*<item>/)
+})
+
+test('rss feed: no site image, no channel image', t => {
+  t.falsy(feedXml('/rss/blog', posts(1), cfg).includes('<image>'))
+})
