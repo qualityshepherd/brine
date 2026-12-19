@@ -1,5 +1,5 @@
 import { unit as test } from '../testpup.js'
-import { slugify, buildIndex, newestFirst, postToMd, renderHtml, dropTitleHeading, extractHashtags } from '../../worker/posts.js'
+import { slugify, postTitle, buildIndex, newestFirst, postToMd, renderHtml, dropTitleHeading, extractHashtags } from '../../worker/posts.js'
 import { stripTags, escXml } from '../../worker/utils.js'
 
 // slugify
@@ -220,4 +220,12 @@ test('newestFirst: unpadded dates sort by date, not as strings', t => {
     { slug: 'now', date: '2026-11-27T14:41:13.122Z' }
   ]
   t.deepEqual(newestFirst(posts).map(p => p.slug), ['now', 'dec', 'aug', 'feb'])
+})
+
+test('postTitle: the title field wins over the content', t => {
+  t.is(postTitle('Blogroll', 'b\n\nhttps://manuelmoreale.com'), 'Blogroll')
+})
+
+test('postTitle: no title field falls back to the first heading', t => {
+  t.is(postTitle('  ', 'intro\n\n# Blogroll'), 'Blogroll')
 })

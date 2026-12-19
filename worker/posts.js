@@ -17,6 +17,9 @@ const extractTitle = (markdown) => {
   return first?.trim() || `untitled-${Date.now()}`
 }
 
+// the editor's title field, or the content's heading when there isn't one
+export const postTitle = (field, markdown) => (field || '').trim() || extractTitle(markdown)
+
 const extractAudioUrl = (markdown) => {
   const m = (markdown || '').match(/<audio[^>]+src=["']([^"']+)["']/i)
   return m ? m[1] : ''
@@ -173,7 +176,7 @@ const createPost = async (req, env, pubkey) => {
   const markdown = (body.markdown || body.content || '').trim()
   if (!markdown) return json({ error: 'markdown required' }, 400)
 
-  const title = extractTitle(markdown)
+  const title = postTitle(body.title, markdown)
   const slug = slugify(title)
   if (!slug) return json({ error: 'could not derive slug from title' }, 400)
 
@@ -213,7 +216,7 @@ const updatePost = async (req, env, slug, pubkey, isOwner) => {
     : post.markdown
   const { status, type, description, imageUrl, date: bodyDate } = body
 
-  const title = extractTitle(markdown)
+  const title = postTitle(body.title, markdown)
   const newSlug = slug
   const newStatus = status ?? post.status
   const now = new Date().toISOString()

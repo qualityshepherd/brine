@@ -4,9 +4,9 @@ import { handleRss } from './rss.js'
 import { handleUpload, handleServeUpload } from './upload.js'
 import { handleAuth, memberByToken } from './auth.js'
 import { getTokenFromRequest } from './utils.js'
-import { handlePosts, handleIndex, getSettings } from './posts.js'
+import { handlePosts, handleIndex, getSettings, getPostBySlug } from './posts.js'
 import { handleFullBackup } from './backup.js'
-import { handleRobots, handleSitemap, handlePostRoute, handlePageRoute } from './seo.js'
+import { handleRobots, handleSitemap, handlePostRoute, handlePageRoute, markdownSlug, pageMarkdown } from './seo.js'
 
 const json = (data, status = 200) =>
   new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json' } })
@@ -120,6 +120,9 @@ async function handleRequest (req, env, ctx) {
   if (PRIVATE.some(p => path === p || path.startsWith(p))) {
     return new Response('Not found', { status: 404 })
   }
+
+  const pageSlug = markdownSlug(path)
+  if (pageSlug) return pageMarkdown(await getPostBySlug(env.DB, pageSlug))
 
   // Page routes (type:page posts at root level, e.g. /about)
   const segments = path.split('/').filter(Boolean)
