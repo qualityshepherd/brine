@@ -80,14 +80,15 @@ const feedNote = (post, email) => {
   return `<hr><p>RSS is the best and so are you!${link}</p>`
 }
 
-const postItem = (post, baseUrl, siteImage = '', email = '') => {
+const postItem = (post, baseUrl, email = '') => {
   const url = `${baseUrl}/posts/${post.slug}`
   const safeHtml = (post.html || '')
     .replace(/<break>/gi, '')
     .replace(/src="(?!https?:\/\/)\/?/g, `src="${baseUrl}/`)
     .replace(/]]>/g, ']]&gt;')
   const summary = post.description || safeHtml.replace(/<[^>]+>/g, '').slice(0, 280)
-  const imgUrl = resolveUrl(extractFirstImg(safeHtml) || siteImage, baseUrl)
+  // the post's own image only: the site image belongs to the channel
+  const imgUrl = resolveUrl(extractFirstImg(safeHtml), baseUrl)
   return `
   <item>
     <title>${escXml(post.title)}</title>
@@ -145,7 +146,7 @@ export const feedXml = (path, allPosts, cfg) => {
   }
   // everything: unlisted, every post ever
   const posts = path === '/rss/everything' ? allPosts : (path === '/rss/blog' ? allPosts.filter(post => !post.audioUrl) : allPosts).slice(0, FEED_ITEMS)
-  return channelOpen(cfg, selfUrl) + posts.map(post => postItem(post, base, cfg.siteImage, cfg.contactEmail)).join('') + channelClose()
+  return channelOpen(cfg, selfUrl) + posts.map(post => postItem(post, base, cfg.contactEmail)).join('') + channelClose()
 }
 
 export const handleRss = async (req, env) => {

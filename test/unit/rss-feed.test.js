@@ -56,3 +56,15 @@ test('rss feed: the site image is the channel image', t => {
 test('rss feed: no site image, no channel image', t => {
   t.falsy(feedXml('/rss/blog', posts(1), cfg).includes('<image>'))
 })
+
+// the site image is the blog's picture, not every post's: a post without an
+// image of its own sends none, so readers don't show the logo under it
+test('rss feed: a post with no image of its own gets no media image', t => {
+  const xml = feedXml('/rss/blog', posts(1), { ...cfg, siteImage: '/images/me.jpg' })
+  t.falsy(xml.includes('<media:content'))
+})
+
+test('rss feed: a post with an image sends that one', t => {
+  const withImage = posts(1).map(post => ({ ...post, html: '<p>words</p><img src="/images/fences.jpg">' }))
+  t.match(feedXml('/rss/blog', withImage, { ...cfg, siteImage: '/images/me.jpg' }), /<media:content url="https:\/\/brine\.dev\/images\/fences\.jpg" medium="image"\/>/)
+})
