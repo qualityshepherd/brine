@@ -407,7 +407,9 @@ ul, ol { margin-bottom: var(--space-6); padding-left: 0; list-style-position: in
 }
 /* see-through logos still get a circle */
 .blogroll-roll-image { background: var(--color-surface-1); }
-/* a mentions feed is a guest, not a blog: dashed ring, a little darker */
+/* your mentions or a tag is a guest, not a blog: dashed ring, a little darker */
+.blogroll-roll-guest .blogroll-roll-image,
+.blogroll-roll-guest .blogroll-roll-mark,
 .blogroll-roll-mentions .blogroll-roll-image,
 .blogroll-roll-mentions .blogroll-roll-mark {
   outline: 2px dashed var(--color-accent);
