@@ -1,3 +1,4 @@
+import { createServer } from 'node:http'
 import { unit as test } from '../testpup.js'
 import { shouldSkip, trackHit } from '../../worker/hit.js'
 
@@ -15,106 +16,87 @@ test('shouldSkip: skips /index.json', t => { t.ok(shouldSkip('/index.json')) })
 test('shouldSkip: normal path is not skipped', t => { t.falsy(shouldSkip('/')) })
 test('shouldSkip: extension check ignores query string', t => { t.ok(shouldSkip('/style.css?v=2')) })
 
-async function withMockFetch (impl, fn) {
-  const originalFetch = globalThis.fetch
-  globalThis.fetch = impl
-  try {
-    await fn()
-  } finally {
-    globalThis.fetch = originalFetch
-  }
+// a real server standing in for chalk, keeping what it was sent
+const chalk = async () => {
+  const hits = []
+  const server = createServer((req, res) => {
+    let body = ''
+    req.on('data', chunk => { body += chunk })
+    req.on('end', () => {
+      hits.push({ secret: req.headers['x-hit-secret'], ...JSON.parse(body) })
+      res.end('ok')
+    })
+  })
+  await new Promise(resolve => server.listen(0, resolve))
+  return { hits, url: `http://127.0.0.1:${server.address().port}/hit`, close: () => new Promise(resolve => server.close(resolve)) }
 }
 
-test('trackHit: forwards raw signal to chalk', async t => {
-  let captured = null
-  await withMockFetch(async (url, init) => {
-    captured = { url, init }
-    return new Response('ok')
-  }, async () => {
-    const req = new Request('https://brine.dev/', {
-      headers: { 'cf-connecting-ip': '1.2.3.4', 'user-agent': 'Mozilla/5.0' }
-    })
-    await trackHit(req, { CHALK_HIT_SECRET: 'secret', DOMAIN_NAME: 'brine.dev' })
+// chrome opening a page: the headers and connection chalk weighs
+const browserVisit = (url) => {
+  const req = new Request(url, {
+    headers: { 'cf-connecting-ip': '203.0.113.9', 'user-agent': 'Mozilla/5.0', 'sec-fetch-mode': 'navigate', 'accept-language': 'en-US,en;q=0.9', 'sec-ch-ua': '"Chromium";v="131"' }
   })
+  Object.defineProperty(req, 'cf', { value: { tlsClientKeyExchangeGroup: 'X25519MLKEM768', clientTcpRtt: 22 } })
+  return req
+}
 
-  t.ok(captured !== null)
-  t.is(captured.url, 'https://chalk.brine.dev/hit')
-  t.is(captured.init.headers['x-hit-secret'], 'secret')
+// sends one request through trackHit, returns what chalk got
+const sendHit = async (req, env = {}, status) => {
+  const chalkServer = await chalk()
+  try {
+    await trackHit(req, { CHALK_URL: chalkServer.url, CHALK_HIT_SECRET: 'secret', DOMAIN_NAME: 'brine.dev', ...env }, status)
+    return chalkServer.hits
+  } finally { await chalkServer.close() }
+}
 
-  const body = JSON.parse(captured.init.body)
-  t.is(body.domain, 'brine.dev')
-  t.is(body.path, '/')
-  t.is(body.ip, '1.2.3.4')
-  t.is(body.ua, 'Mozilla/5.0')
-  t.is(body.rss_feed, null)
+const visit = (path, headers = { 'cf-connecting-ip': '1.2.3.4' }) => new Request(`https://brine.dev${path}`, { headers })
+
+test('trackHit: forwards raw signal to chalk', async t => {
+  const [hit] = await sendHit(visit('/', { 'cf-connecting-ip': '1.2.3.4', 'user-agent': 'Mozilla/5.0' }))
+  t.is(hit.secret, 'secret')
+  t.is(hit.domain, 'brine.dev')
+  t.is(hit.path, '/')
+  t.is(hit.ip, '1.2.3.4')
+  t.is(hit.ua, 'Mozilla/5.0')
 })
 
 test('trackHit: forwards the response status when provided', async t => {
-  let captured = null
-  await withMockFetch(async (url, init) => { captured = init; return new Response('ok') }, async () => {
-    const req = new Request('https://brine.dev/nonexistent', {
-      headers: { 'cf-connecting-ip': '1.2.3.4' }
-    })
-    await trackHit(req, { CHALK_HIT_SECRET: 'secret', DOMAIN_NAME: 'brine.dev' }, 404)
-  })
-
-  const body = JSON.parse(captured.body)
-  t.is(body.status, 404)
+  const [hit] = await sendHit(visit('/nonexistent'), {}, 404)
+  t.is(hit.status, 404)
 })
 
 test('trackHit: identifies personal rss feed paths', async t => {
-  let captured = null
-  await withMockFetch(async (url, init) => { captured = init; return new Response('ok') }, async () => {
-    const req = new Request('https://brine.dev/rss/main.xml', {
-      headers: { 'cf-connecting-ip': '1.2.3.4' }
-    })
-    await trackHit(req, { CHALK_HIT_SECRET: 'secret', DOMAIN_NAME: 'brine.dev' })
-  })
-
-  const body = JSON.parse(captured.body)
-  t.is(body.rss_feed, 'main')
+  const [hit] = await sendHit(visit('/rss/main.xml'))
+  t.is(hit.rss_feed, 'main')
 })
 
 test('trackHit: does not forward asset requests', async t => {
-  let called = false
-  await withMockFetch(async () => { called = true; return new Response('ok') }, async () => {
-    const req = new Request('https://brine.dev/assets/css/style.css', {
-      headers: { 'cf-connecting-ip': '1.2.3.4' }
-    })
-    await trackHit(req, { CHALK_HIT_SECRET: 'secret', DOMAIN_NAME: 'brine.dev' })
-  })
-
-  t.falsy(called)
+  t.is((await sendHit(visit('/assets/css/style.css'))).length, 0)
 })
 
 test('trackHit: does nothing without CHALK_HIT_SECRET configured', async t => {
-  let called = false
-  await withMockFetch(async () => { called = true; return new Response('ok') }, async () => {
-    const req = new Request('https://brine.dev/', { headers: { 'cf-connecting-ip': '1.2.3.4' } })
-    await trackHit(req, {})
-  })
+  t.is((await sendHit(visit('/'), { CHALK_HIT_SECRET: undefined })).length, 0)
+})
 
-  t.falsy(called)
+// a fork with no CHALK_URL sends nothing anywhere
+test('trackHit: does nothing without CHALK_URL configured', async t => {
+  t.is((await sendHit(visit('/'), { CHALK_URL: undefined })).length, 0)
 })
 
 test('trackHit: does nothing without a resolvable IP', async t => {
-  let called = false
-  await withMockFetch(async () => { called = true; return new Response('ok') }, async () => {
-    const req = new Request('https://brine.dev/')
-    await trackHit(req, { CHALK_HIT_SECRET: 'secret', DOMAIN_NAME: 'brine.dev' })
-  })
-
-  t.falsy(called)
+  t.is((await sendHit(visit('/', {}))).length, 0)
 })
 
 test('trackHit: respects feedi_skip cookie', async t => {
-  let called = false
-  await withMockFetch(async () => { called = true; return new Response('ok') }, async () => {
-    const req = new Request('https://brine.dev/', {
-      headers: { 'cf-connecting-ip': '1.2.3.4', cookie: 'feedi_skip=1' }
-    })
-    await trackHit(req, { CHALK_HIT_SECRET: 'secret', DOMAIN_NAME: 'brine.dev' })
-  })
+  t.is((await sendHit(visit('/', { 'cf-connecting-ip': '1.2.3.4', cookie: 'feedi_skip=1' }))).length, 0)
+})
 
-  t.falsy(called)
+// what a browser sends and a script often doesn't, for chalk to weigh
+test('trackHit: sends what the browser sent', async t => {
+  const [hit] = await sendHit(browserVisit('https://brine.dev/'))
+  t.is(hit.signals.fetchMode, 'navigate')
+  t.is(hit.signals.lang, 'en-US,en;q=0.9')
+  t.is(hit.signals.clientHints, '"Chromium";v="131"')
+  t.is(hit.signals.tlsGroup, 'X25519MLKEM768')
+  t.is(hit.signals.rtt, 22)
 })
