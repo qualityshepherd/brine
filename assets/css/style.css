@@ -447,6 +447,14 @@ ul, ol { margin-bottom: var(--space-6); padding-left: 0; list-style-position: in
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* the footnote under the roll: how full it is, where it's from, the opml */
+.blogroll-roll-count {
+  font-size: 0.75rem;
+  font-style: italic;
+  color: var(--color-text-muted);
+}
+.blogroll-roll-count a { color: inherit; }
+.blogroll-roll-count a:hover { color: var(--color-accent); }
 
 /* ── archive ──────────────────────────────────────────────────────────────────── */
 
