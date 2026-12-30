@@ -1,4 +1,5 @@
 import { getRssPosts, getSettings } from './posts.js'
+import { cached } from './edge.js'
 import { escXml, stripTags } from './utils.js'
 
 const extractFirstImg = (html = '') => {
@@ -149,12 +150,15 @@ export const feedXml = (path, allPosts, cfg) => {
   return channelOpen(cfg, selfUrl) + posts.map(post => postItem(post, base, cfg.contactEmail)).join('') + channelClose()
 }
 
-export const handleRss = async (req, env) => {
+// built once per data center, then a copy for 5 minutes: readers poll all day
+export const handleRss = async (req, env, ctx) => {
   const path = new URL(req.url).pathname
   if (!['/rss/blog', '/rss/pod', '/rss/all', '/rss/everything'].includes(path)) return null
 
-  const [settings, allPosts] = await Promise.all([getSettings(env.DB), getRssPosts(env.DB)])
-  return new Response(feedXml(path, allPosts, buildCfg(env, settings)), {
-    headers: { 'Content-Type': 'application/rss+xml; charset=utf-8', 'Cache-Control': 'public, max-age=300' }
+  return cached(req, ctx, async () => {
+    const [settings, allPosts] = await Promise.all([getSettings(env.DB), getRssPosts(env.DB)])
+    return new Response(feedXml(path, allPosts, buildCfg(env, settings)), {
+      headers: { 'Content-Type': 'application/rss+xml; charset=utf-8', 'Cache-Control': 'public, max-age=300' }
+    })
   })
 }
