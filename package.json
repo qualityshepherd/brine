@@ -24,7 +24,9 @@
     "feeds:refresh": "npm run purge && curl -s -X POST \"https://feedi.brine.dev/feeds/refresh?secret=$ADMIN_SECRET\"",
     "deploy": "wrangler deploy",
     "db:migrate:remote": "wrangler d1 migrations apply brine-dev --remote",
-    "pretty": "npx standard --fix"
+    "pretty": "npx standard --fix",
+    "backup": "node scripts/backup.js",
+    "backup:r2": "node scripts/backup-r2.js"
   },
   "devDependencies": {
     "puppeteer": "^26.3.0",
