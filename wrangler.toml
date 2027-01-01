@@ -17,6 +17,12 @@ OWNER = "1cNgwq1reYmHBqkSvy46eFu3SkFFXTr0U_pGm8KrZns"
 PODCAST_IMAGE = "https://brine.dev/images/brine_square.jpg"
 PODCAST_CATEGORY = "Arts"
 PODCAST_EMAIL = "ping@brine.dev"
+# THE public email, for every site. brine.dev/contact redirects to it, the
+# homepage's rel=me (indieauth) shows it, and feed posts end with "Email me".
+# blogroll and the rest link to https://brine.dev/contact, never the address.
+# getting scraped? change it here, deploy brine, blocklist the old one in bmail.
+# getting hammered? set it to "" and it's gone from all of them until you put it back.
+CONTACT_EMAIL = "ping@brine.dev"
 
 [[d1_databases]]
 binding = "DB"

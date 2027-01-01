@@ -1,6 +1,6 @@
 import { getRssPosts, getSettings } from './posts.js'
 import { cached } from './edge.js'
-import { escXml, stripTags } from './utils.js'
+import { escXml, stripTags, contactEmail } from './utils.js'
 
 const extractFirstImg = (html = '') => {
   const m = html.match(/<img[^>]+src="([^"]+)"/)
@@ -135,7 +135,7 @@ const buildCfg = (env, settings) => ({
   podcastCategory: settings.podcastCategory || env.PODCAST_CATEGORY || '',
   podcastEmail: settings.podcastEmail || env.PODCAST_EMAIL || '',
   // where feed readers write back; the podcast's address unless told otherwise
-  contactEmail: env.CONTACT_EMAIL || settings.podcastEmail || env.PODCAST_EMAIL || ''
+  contactEmail: contactEmail(env, settings.podcastEmail || env.PODCAST_EMAIL || '')
 })
 
 // a feed's xml from its posts, newest first

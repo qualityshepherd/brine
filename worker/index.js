@@ -3,7 +3,7 @@ import { trackHit } from './hit.js'
 import { handleRss } from './rss.js'
 import { handleUpload, handleServeUpload } from './upload.js'
 import { handleAuth, memberByToken } from './auth.js'
-import { getTokenFromRequest } from './utils.js'
+import { getTokenFromRequest, contactEmail, withContactEmail } from './utils.js'
 import { handlePosts, handleIndex, getSettings, getPostBySlug } from './posts.js'
 import { handleFullBackup } from './backup.js'
 import { handleRobots, handleSitemap, handlePostRoute, handlePageRoute, markdownSlug, pageMarkdown } from './seo.js'
@@ -23,7 +23,7 @@ const PRIVATE = [
 export default {
   async fetch (req, env, ctx) {
     try {
-      const response = await handleRequest(req, env, ctx)
+      const response = await withContactEmail(await handleRequest(req, env, ctx), contactEmail(env))
       ctx.waitUntil(trackHit(req, env, response.status))
       return addSecurityHeaders(response)
     } catch (err) {
@@ -50,6 +50,15 @@ async function handleRequest (req, env, ctx) {
 
   if (path === '/api/hit' && req.method === 'POST') {
     return new Response('ok')
+  }
+
+  // every site links here instead of printing an address. to change the email
+  // everywhere, or pull it while getting hammered, edit CONTACT_EMAIL in
+  // wrangler.toml and deploy brine
+  if (path === '/contact') {
+    const email = contactEmail(env)
+    if (!email) return new Response('Not found', { status: 404 })
+    return new Response(null, { status: 302, headers: { Location: `mailto:${email}`, 'Cache-Control': 'no-store' } })
   }
 
   // Public settings read (nav, site image, etc. — no secrets)

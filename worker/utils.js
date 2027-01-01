@@ -28,3 +28,18 @@ export const stripTags = (s = '') =>
   s.replace(/<[^>]+>/g, ' ')
     .replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, decodeEntity)
     .replace(/\s+/g, ' ').trim()
+
+// the one public email: CONTACT_EMAIL in wrangler.toml. blank ("") means none
+// anywhere, for when it's getting hammered; only an unset one falls back
+export const contactEmail = (env, fallback = '') => env.CONTACT_EMAIL ?? fallback
+
+// index.html carries a placeholder rel=me; every page gets the real address,
+// or loses the tag when there's none
+const REL_ME = /\s*<link rel="me" href="mailto:\{\{CONTACT_EMAIL\}\}">/
+export const withContactEmail = async (res, email) => {
+  if (!(res.headers.get('content-type') || '').includes('text/html')) return res
+  const html = await res.text()
+  if (!REL_ME.test(html)) return new Response(html, res)
+  const tag = email ? `\n    <link rel="me" href="mailto:${escXml(email)}">` : ''
+  return new Response(html.replace(REL_ME, tag), res)
+}
